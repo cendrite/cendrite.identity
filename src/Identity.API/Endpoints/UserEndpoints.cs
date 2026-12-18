@@ -15,6 +15,7 @@ using Identity.Application.Features.User.Commands.Recover;
 using Identity.Application.Features.User.Commands.RotateAccountKey;
 using Identity.Application.Features.User.Commands.Signup;
 using Identity.Application.Features.User.Queries.GetAccountKey;
+using Identity.Application.Features.User.Queries.LookupUser;
 using Mediator;
 using Microsoft.AspNetCore.Mvc;
 
@@ -86,6 +87,17 @@ internal sealed class UserEndpoints : IEndpoint
         group.MapGet("/device-chain", async ([FromQuery] Guid connectionId, ISender sender) =>
             {
                 var result = await sender.Send(new GetDeviceChainQuery { ConnectionId = connectionId });
+                return result.Success ? Results.Ok(result.Value) : result.ToProblemDetails();
+            })
+            .RequireAuthorization()
+            .Produces<DeviceChainDto>()
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
+        group.MapGet("/lookup", async ([FromQuery] string tag, ISender sender) =>
+            {
+                var result = await sender.Send(new LookupUserQuery { Tag = tag });
                 return result.Success ? Results.Ok(result.Value) : result.ToProblemDetails();
             })
             .RequireAuthorization()
