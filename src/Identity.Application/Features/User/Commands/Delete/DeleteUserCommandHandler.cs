@@ -2,7 +2,7 @@
 using Identity.Application.Abstractions;
 using Identity.Application.Contracts.Repository;
 using Identity.Domain.Common;
-using Identity.Domain.Services.User;
+using Identity.Domain.Events.User;
 using Microsoft.Extensions.Logging;
 
 namespace Identity.Application.Features.User.Commands.Delete;
@@ -10,7 +10,6 @@ namespace Identity.Application.Features.User.Commands.Delete;
 public class DeleteUserCommandHandler(
     IUserRepository userRepository,
     IUnitOfWork unitOfWork,
-    IUserLifeCycleService userLifeCycleServices,
     ILogger<DeleteUserCommandHandler> logger)
     : ICommandHandler<DeleteUserCommand>
 {
@@ -23,13 +22,8 @@ public class DeleteUserCommandHandler(
             return Result.Fail(Errors.General.NotFound(cmd.Id));
         }
 
-        if (userLifeCycleServices.IsUserDeleted(user))
-        {
-            logger.LogError("User with id {Id} is already deleted", cmd.Id);
-            return Result.Fail(Errors.General.UnspecifiedError("User is already marked as deleted"));
-        }
-
-        userLifeCycleServices.SoftDelete(user);
+        user.AddDomainEvent(new UserDeletedEvent(user.Id));
+        userRepository.Delete(user);
         await unitOfWork.SaveChangesAsync(ct);
 
         return Result.Ok();

@@ -1,7 +1,5 @@
 ﻿using System.Reflection;
-using Identity.Application.Features.User.Consumers;
 using Cendrite.Message.Contracts.Abstractions;
-using Cendrite.Message.Contracts.Messages.Common;
 using Cendrite.Message.Contracts.Messages.User;
 using Identity.Infrastructure.Messaging;
 using Identity.Infrastructure.Settings;
@@ -16,13 +14,7 @@ public static class MassTransitExtensions
 {
     internal static void AddMassTransitRabbitMq(this IServiceCollection services)
     {
-        services.ConfigureMasstransit(Assembly.Load("Identity.Application"), null, (cfg, context) =>
-        {
-            cfg.ReceiveEndpoint("identity.fail_queue", e =>
-            {
-                e.Consumer<RollbackUserDeleteConsumer>(context);
-            });
-        });
+        services.ConfigureMasstransit(Assembly.Load("Identity.Application"));
 
         services.AddProducers();
     }
@@ -30,7 +22,6 @@ public static class MassTransitExtensions
     private static void AddProducers(this IServiceCollection services)
     {
         services.AddProducer<UserDeletedMessage>();
-        services.AddProducer<OperationSucceededMessage>();
         services.AddProducer<UserLogoutMessage>();
         services.AddProducer<UserLoginMessage>();
         services.AddProducer<DeviceDeletedMessage>();

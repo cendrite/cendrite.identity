@@ -56,6 +56,6 @@ public class UserRepository(IdentityDbContext context) : IUserRepository
 
     public void Delete(User entity)
     {
-        throw new NotImplementedException();
+        context.User.Remove(entity);
     }
 }
