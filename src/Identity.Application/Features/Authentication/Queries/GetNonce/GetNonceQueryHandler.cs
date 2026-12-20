@@ -22,7 +22,7 @@ public class GetNonceQueryHandler(
         if (user is null || device is null)
         {
             logger.LogWarning("User {UserId} or device {DeviceId} not found", q.UserId, q.DeviceId);
-            return Result.Fail<GetNonceDto>(Errors.General.Unauthorized());
+            return Result.Fail<GetNonceDto>(Errors.General.DeviceRevoked());
         }
 
         var nonce = Nonce.Create(user.Id, device.Id);

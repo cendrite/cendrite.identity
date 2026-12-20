@@ -70,12 +70,12 @@ public class GetNonceQueryHandlerTest
 
         // Assert
         result.Success.Should().BeFalse();
-        result.Error.Should().BeEquivalentTo(Errors.General.Unauthorized());
+        result.Error.Should().BeEquivalentTo(Errors.General.DeviceRevoked());
         A.CallTo(() => _fakeCache.AddNonceAsync(A<Nonce>._, A<CancellationToken>._)).MustNotHaveHappened();
     }
 
     [Fact]
-    public async Task Handle_Given_Unknown_Device_Should_Return_Unauthorized()
+    public async Task Handle_Given_Unknown_Device_Should_Return_DeviceRevoked()
     {
         // Arrange
         var user = new User(Guid.NewGuid(), Guid.NewGuid().ToString("N"), UserTags.New());
@@ -92,7 +92,7 @@ public class GetNonceQueryHandlerTest
 
         // Assert
         result.Success.Should().BeFalse();
-        result.Error.Should().BeEquivalentTo(Errors.General.Unauthorized());
+        result.Error.Should().BeEquivalentTo(Errors.General.DeviceRevoked());
         A.CallTo(() => _fakeCache.AddNonceAsync(A<Nonce>._, A<CancellationToken>._)).MustNotHaveHappened();
     }
 

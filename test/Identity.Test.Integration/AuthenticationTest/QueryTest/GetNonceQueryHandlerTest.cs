@@ -76,11 +76,11 @@ public class GetNonceQueryHandlerTest : IntegrationTestBase
 
         // Assert
         result.Success.Should().BeFalse();
-        result.Error.Should().BeEquivalentTo(Errors.General.Unauthorized());
+        result.Error.Should().BeEquivalentTo(Errors.General.DeviceRevoked());
     }
 
     [Fact]
-    public async Task Handle_Given_Deleted_User_Should_Return_Unauthorized()
+    public async Task Handle_Given_Deleted_User_Should_Return_DeviceRevoked()
     {
         // Arrange
         var user = new User(Guid.NewGuid(), Guid.NewGuid().ToString("N"), UserTags.New());
@@ -101,11 +101,11 @@ public class GetNonceQueryHandlerTest : IntegrationTestBase
 
         // Assert
         result.Success.Should().BeFalse();
-        result.Error.Should().BeEquivalentTo(Errors.General.Unauthorized());
+        result.Error.Should().BeEquivalentTo(Errors.General.DeviceRevoked());
     }
 
     [Fact]
-    public async Task Handle_Given_Unknown_Device_Should_Return_Unauthorized_And_Not_Cache()
+    public async Task Handle_Given_Unknown_Device_Should_Return_DeviceRevoked_And_Not_Cache()
     {
         // Arrange
         var user = new User(Guid.NewGuid(), Guid.NewGuid().ToString("N"), UserTags.New());
@@ -123,7 +123,7 @@ public class GetNonceQueryHandlerTest : IntegrationTestBase
 
         // Assert
         result.Success.Should().BeFalse();
-        result.Error.Should().BeEquivalentTo(Errors.General.Unauthorized());
+        result.Error.Should().BeEquivalentTo(Errors.General.DeviceRevoked());
     }
 
     [Fact]
