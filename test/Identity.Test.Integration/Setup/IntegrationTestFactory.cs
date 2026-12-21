@@ -1,4 +1,6 @@
-﻿using Cendrite.Message.Contracts.Messages.Client;
+﻿using Cendrite.Message.Contracts.Messages.AccountStore;
+using Cendrite.Message.Contracts.Messages.Client;
+using Cendrite.Message.Contracts.Responses.AccountStore;
 using Cendrite.Message.Contracts.Messages.Profile;
 using Cendrite.Message.Contracts.Responses.Client;
 using Cendrite.Message.Contracts.Responses.Profile;
@@ -82,6 +84,14 @@ public class IntegrationTestFactory<TProgram, TDbContext> : WebApplicationFactor
                 cfg.AddHandler<CreateUserProfileMessage>(async cxt =>
                 {
                     await cxt.RespondAsync(new CreateUserProfileResponse
+                    {
+                        CorrelationId = Guid.NewGuid()
+                    });
+                });
+
+                cfg.AddHandler<CreateAccountStoreMessage>(async cxt =>
+                {
+                    await cxt.RespondAsync(new CreateAccountStoreResponse
                     {
                         CorrelationId = Guid.NewGuid()
                     });

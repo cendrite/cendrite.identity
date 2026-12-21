@@ -1,5 +1,7 @@
 using Cendrite.Domain.Common;
+using Cendrite.Message.Contracts.Messages.AccountStore;
 using Cendrite.Message.Contracts.Messages.Profile;
+using Cendrite.Message.Contracts.Responses.AccountStore;
 using Cendrite.Message.Contracts.Responses.Profile;
 using Identity.Application.Abstractions;
 using Identity.Application.Caching.SignupChallenge;
@@ -24,6 +26,7 @@ public sealed class SignupCommandHandler(
     IDeviceService deviceService,
     IUnitOfWork unitOfWork,
     IRequestClient<CreateUserProfileMessage> profileClient,
+    IRequestClient<CreateAccountStoreMessage> accountStoreClient,
     IChatClientService chatClientService,
     IUserTagGenerator userTagGenerator,
     ILogger<SignupCommandHandler> logger)
@@ -46,7 +49,7 @@ public sealed class SignupCommandHandler(
         if (userTag is null)
             return Result.Fail<SignupDto>(SignupFailed);
 
-        var user = new Domain.Aggregates.User(Guid.NewGuid(), cmd.AccountPublicKey, userTag);
+        var user = new Domain.Aggregates.User(cmd.UserId, cmd.AccountPublicKey, userTag);
         var device = deviceService.RegisterDevice(user, cmd.DevicePublicKey, cmd.SignalIdentityKey, cmd.DeviceAppVersion, cmd.DeviceType, cmd.DevicePlatform, DeviceConstants.ApprovedByAccount, cmd.DeviceApproval);
 
         await userRepository.CreateAsync(user, ct);
@@ -54,6 +57,10 @@ public sealed class SignupCommandHandler(
         var createProfileResult = await CreateProfile(user.Id, cmd.Username, user.UserTag);
         if (createProfileResult.Success is false)
             return Result.Fail<SignupDto>(createProfileResult.Error);
+
+        var createAccountStoreResult = await CreateAccountStore(user.Id, cmd.StoreCiphertext, cmd.StoreRecoveryBox);
+        if (createAccountStoreResult.Success is false)
+            return Result.Fail<SignupDto>(createAccountStoreResult.Error);
 
         var createClientResult = await chatClientService.CreateClientAsync(user.Id, device.Id, device.ConnectionId, ct);
         if (createClientResult.Success is false)
@@ -122,6 +129,23 @@ public sealed class SignupCommandHandler(
 
         logger.LogError("Could not find a free user tag after {Attempts} attempts", MaxTagAttempts);
         return null;
+    }
+
+    private async ValueTask<Result> CreateAccountStore(Guid userId, byte[] ciphertext, byte[] recoveryBox)
+    {
+        var response = await accountStoreClient.GetResponse<CreateAccountStoreResponse>(new CreateAccountStoreMessage
+        {
+            CorrelationId = Guid.NewGuid(),
+            UserId = userId,
+            Ciphertext = ciphertext,
+            RecoveryBox = recoveryBox
+        });
+
+        if (response.Message.IsSuccess)
+            return Result.Ok();
+
+        logger.LogError("Failed to create account store");
+        return Result.Fail(Errors.General.UnspecifiedError(response.Message.Error!));
     }
 
     private async ValueTask<Result> CreateProfile(Guid userId, string username, string userTag)

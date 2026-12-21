@@ -19,6 +19,7 @@ using Identity.Domain.Services.User;
 using Identity.Infrastructure.Persistence.Context;
 using Identity.Test.Integration.Setup;
 using Identity.Test.Integration.Setup.Helpers;
+using Cendrite.Message.Contracts.Messages.AccountStore;
 using MassTransit;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -46,6 +47,7 @@ public class SignupCommandHandlerTest : IntegrationTestBase
             sp.GetRequiredService<IDeviceService>(),
             sp.GetRequiredService<IUnitOfWork>(),
             sp.GetRequiredService<IRequestClient<CreateUserProfileMessage>>(),
+            sp.GetRequiredService<IRequestClient<CreateAccountStoreMessage>>(),
             sp.GetRequiredService<IChatClientService>(),
             sp.GetRequiredService<IUserTagGenerator>(),
             sp.GetRequiredService<ILogger<SignupCommandHandler>>());
@@ -198,6 +200,9 @@ public class SignupCommandHandlerTest : IntegrationTestBase
 
         return new SignupCommand
         {
+            UserId = Guid.NewGuid(),
+            StoreCiphertext = new byte[16 * 1024],
+            StoreRecoveryBox = new byte[104],
             Username = "validUser",
             AccountPublicKey = account.PublicKey,
             ChallengeId = challenge.Id,
