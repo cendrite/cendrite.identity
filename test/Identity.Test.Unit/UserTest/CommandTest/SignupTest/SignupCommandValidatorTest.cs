@@ -12,6 +12,9 @@ public class SignupCommandValidatorTest
 
     private static SignupCommand ValidCommand() => new()
     {
+        UserId = Guid.NewGuid(),
+        StoreCiphertext = new byte[16 * 1024],
+        StoreRecoveryBox = new byte[104],
         Username = "validUser",
         AccountPublicKey = Base64(32),
         ChallengeId = Guid.NewGuid(),

@@ -15,6 +15,15 @@ public class SignupCommandValidator : AbstractValidator<SignupCommand>
             .Must(x => x.Length >= 3).WithMessage(Errors.General.ValueTooSmall(nameof(SignupCommand.Username), 3).Description)
             .Must(x => x.Length <= 20).WithMessage(Errors.General.ValueTooLarge(nameof(SignupCommand.Username), 20).Description);
 
+        RuleFor(x => x.UserId)
+            .NotEmpty().WithMessage(Errors.General.ValueIsEmpty(nameof(SignupCommand.UserId)).Description);
+
+        RuleFor(x => x.StoreCiphertext)
+            .NotEmpty().WithMessage(Errors.General.ValueIsEmpty(nameof(SignupCommand.StoreCiphertext)).Description);
+
+        RuleFor(x => x.StoreRecoveryBox)
+            .NotEmpty().WithMessage(Errors.General.ValueIsEmpty(nameof(SignupCommand.StoreRecoveryBox)).Description);
+
         RuleFor(x => x.ChallengeId)
             .NotEmpty().WithMessage(Errors.General.ValueIsEmpty(nameof(SignupCommand.ChallengeId)).Description);
 
