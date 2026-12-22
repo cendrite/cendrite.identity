@@ -13,8 +13,6 @@ defaults:
 
 env:
   IMAGE: ghcr.io/cendrite/identity
-  GITOPS_REPOSITORY: cluster.gitops
-  GITOPS_FILE: apps/accounts/identity/release.yaml
 
 jobs:
   test:
@@ -77,33 +75,23 @@ jobs:
           secrets: nuget_token=${{ secrets.NUGET_TOKEN }}
 
   deploy:
-    name: Deploy
+    name: Deploy to c1
     needs: build
     runs-on: ubuntu-24.04
     environment: production
+    permissions:
+      contents: read
+      packages: write
     steps:
-      - name: Token for cluster.gitops
-        id: token
-        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e  # v3.5.0
-        with:
-          app-id: ${{ vars.DEPLOY_APP_ID }}
-          private-key: ${{ secrets.DEPLOY_APP_PRIVATE_KEY }}
-          owner: ${{ github.repository_owner }}
-          repositories: ${{ env.GITOPS_REPOSITORY }}
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069  # v4.4.1
 
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550  # v4.8.0
         with:
-          repository: ${{ github.repository_owner }}/${{ env.GITOPS_REPOSITORY }}
-          token: ${{ steps.token.outputs.token }}
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Set image version
+      - name: Tag the image for c1
         env:
-          TAG: ${{ needs.build.outputs.tag }}
           DIGEST: ${{ needs.build.outputs.digest }}
-        run: |
-          yq -i '(select(.kind == "HelmRelease") | .spec.values.image.tag) = strenv(TAG) | (select(.kind == "HelmRelease") | .spec.values.image.digest) = strenv(DIGEST)' "$GITOPS_FILE"
-          git diff --exit-code --quiet && { echo "already deployed"; exit 0; }
-          git config user.name "${{ steps.token.outputs.app-slug }}[bot]"
-          git config user.email "${{ steps.token.outputs.app-slug }}[bot]@users.noreply.github.com"
-          git commit -am "deploy(identity): $TAG"
-          git push
+        run: docker buildx imagetools create --tag "$IMAGE:c1-${GITHUB_SHA::7}-$(date +%s)" "$IMAGE@$DIGEST"
