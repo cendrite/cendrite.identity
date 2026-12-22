@@ -6,6 +6,8 @@ using Identity.Infrastructure.Extensions;
 using Scalar.AspNetCore;
 using Identity.Application.Settings;
 using Identity.Application.Configuration;
+using Identity.Infrastructure.Persistence.Context;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -52,6 +54,8 @@ builder.Services.AddCors(options =>
 });
 
 builder.Services.AddEndpoints();
+builder.Services.AddHealthChecks()
+    .AddDbContextCheck<IdentityDbContext>(tags: ["ready"]);
 builder.Services.AddOpenApi();
 
 var app = builder.Build();
@@ -79,6 +83,9 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.RegisterMinimalEndpoints();
+
+app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false }).AllowAnonymous();
+app.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = check => check.Tags.Contains("ready") }).AllowAnonymous();
 
 app.Run();
 
