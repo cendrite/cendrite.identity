@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using System.Net;
 using FluentAssertions;
 using Identity.Infrastructure.Settings;
@@ -16,14 +17,28 @@ public class ValkeySettingsTest
         options.Password.Should().Be("secret");
     }
 
-    [Theory]
-    [InlineData(null)]
-    [InlineData("")]
-    public void ToConfigurationOptions_Should_Not_Set_Credentials_When_Missing(string? value)
+    [Fact]
+    public void Validation_Should_Pass_With_All_Settings()
     {
-        var options = new ValkeySettings { Host = "localhost", Port = 6379, User = value, Password = value }.ToConfigurationOptions();
+        Validate(new ValkeySettings { Host = "valkey", Port = 6379, User = "identity", Password = "secret" }).Should().BeEmpty();
+    }
 
-        options.User.Should().BeNull();
-        options.Password.Should().BeNull();
+    [Theory]
+    [InlineData("", 6379, "identity", "secret", nameof(ValkeySettings.Host))]
+    [InlineData("valkey", 0, "identity", "secret", nameof(ValkeySettings.Port))]
+    [InlineData("valkey", 6379, "", "secret", nameof(ValkeySettings.User))]
+    [InlineData("valkey", 6379, "identity", "", nameof(ValkeySettings.Password))]
+    public void Validation_Should_Fail_When_A_Setting_Is_Missing(string host, int port, string user, string password, string member)
+    {
+        var errors = Validate(new ValkeySettings { Host = host, Port = port, User = user, Password = password });
+
+        errors.Should().ContainSingle().Which.MemberNames.Should().Contain(member);
+    }
+
+    private static List<ValidationResult> Validate(ValkeySettings settings)
+    {
+        var results = new List<ValidationResult>();
+        Validator.TryValidateObject(settings, new ValidationContext(settings), results, validateAllProperties: true);
+        return results;
     }
 }

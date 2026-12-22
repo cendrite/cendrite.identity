@@ -35,7 +35,7 @@ public class IntegrationTestFactory<TProgram, TDbContext> : WebApplicationFactor
 
     private readonly IContainer _valkeyContainer = new ContainerBuilder()
         .WithImage("valkey/valkey:latest")
-        .WithEnvironment("ALLOW_EMPTY_PASSWORD", "yes")
+        .WithCommand("valkey-server", "--user", "default", "off", "--user", "identity", "on", ">test-password", "~*", "&*", "+@all")
         .WithExposedPort(6974)
         .WithPortBinding(6974, 6379)
         .WithCleanUp(true)
@@ -127,6 +127,8 @@ public class IntegrationTestFactory<TProgram, TDbContext> : WebApplicationFactor
             {
                 options.Host = "localhost";  // The test container's host
                 options.Port = 6974;        // The mapped port for the Redis container
+                options.User = "identity";
+                options.Password = "test-password";
             });
         });
     }

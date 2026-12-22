@@ -1,31 +1,26 @@
+using System.ComponentModel.DataAnnotations;
 using StackExchange.Redis;
 
 namespace Identity.Infrastructure.Settings;
 
 public sealed class ValkeySettings
 {
+    [Required]
     public string Host { get; set; } = string.Empty;
+
+    [Range(1, 65535)]
     public int Port { get; set; }
-    public string? User { get; set; }
-    public string? Password { get; set; }
 
-    public ConfigurationOptions ToConfigurationOptions()
+    [Required]
+    public string User { get; set; } = string.Empty;
+
+    [Required]
+    public string Password { get; set; } = string.Empty;
+
+    public ConfigurationOptions ToConfigurationOptions() => new()
     {
-        var options = new ConfigurationOptions
-        {
-            EndPoints = { { Host, Port } }
-        };
-
-        if (!string.IsNullOrEmpty(User))
-        {
-            options.User = User;
-        }
-
-        if (!string.IsNullOrEmpty(Password))
-        {
-            options.Password = Password;
-        }
-
-        return options;
-    }
+        EndPoints = { { Host, Port } },
+        User = User,
+        Password = Password
+    };
 }
