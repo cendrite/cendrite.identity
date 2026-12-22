@@ -22,7 +22,10 @@ public static class InfrastructureExtensions
 
     private static void ConfigureSettings(this IServiceCollection services, IConfiguration configuration)
     {
-        services.Configure<ValkeySettings>(configuration.GetSection("Valkey"));
+        services.AddOptions<ValkeySettings>()
+            .Bind(configuration.GetSection("Valkey"))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
         services.Configure<RabbitMqSettings>(configuration.GetSection("RabbitMq"));
         services.Configure<SigningKeySettings>(configuration.GetSection("SigningKeys"));
     }

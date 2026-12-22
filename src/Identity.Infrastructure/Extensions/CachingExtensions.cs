@@ -18,15 +18,14 @@ internal static class CachingExtensions
             var serviceProvider = services.BuildServiceProvider();
             var valkeySettings = serviceProvider.GetRequiredService<IOptions<ValkeySettings>>().Value;
 
-            // Construct the connection string from ValkeySettings
-            options.Configuration = $"{valkeySettings.Host}:{valkeySettings.Port}";
+            options.ConfigurationOptions = valkeySettings.ToConfigurationOptions();
             options.InstanceName = "Cendrite.Identity.API_";
         });
 
         services.AddSingleton<IConnectionMultiplexer>(sp =>
         {
             var valkeySettings = sp.GetRequiredService<IOptions<ValkeySettings>>().Value;
-            return ConnectionMultiplexer.Connect($"{valkeySettings.Host}:{valkeySettings.Port}");
+            return ConnectionMultiplexer.Connect(valkeySettings.ToConfigurationOptions());
         });
 
         services.AddHybridCache();
