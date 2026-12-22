@@ -74,8 +74,6 @@ if (app.Environment.IsProduction())
     app.Services.ApplyPendingMigrations();
 }
 
-app.UseHttpsRedirection();
-
 app.UseCors("AllowElectron");
 
 app.UseAuthentication();
