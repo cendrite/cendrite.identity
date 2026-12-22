@@ -101,7 +101,7 @@ jobs:
           TAG: ${{ needs.build.outputs.tag }}
           DIGEST: ${{ needs.build.outputs.digest }}
         run: |
-          yq -i '.spec.values.image.tag = strenv(TAG) | .spec.values.image.digest = strenv(DIGEST)' "$GITOPS_FILE"
+          yq -i '(select(.kind == "HelmRelease") | .spec.values.image.tag) = strenv(TAG) | (select(.kind == "HelmRelease") | .spec.values.image.digest) = strenv(DIGEST)' "$GITOPS_FILE"
           git diff --exit-code --quiet && { echo "already deployed"; exit 0; }
           git config user.name "${{ steps.token.outputs.app-slug }}[bot]"
           git config user.email "${{ steps.token.outputs.app-slug }}[bot]@users.noreply.github.com"
