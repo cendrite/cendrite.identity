@@ -44,16 +44,11 @@ public sealed class RecoverCommandHandler(
             return Result.Fail<RecoverDto>(RecoveryFailed);
         }
 
-        var accountStore = await accountStoreClient.GetResponse<GetAccountStoreResponse>(new GetAccountStoreMessage
-        {
-            CorrelationId = Guid.NewGuid(),
-            UserId = user.Id
-        });
-        if (accountStore.Message.IsSuccess is false)
-        {
-            logger.LogError("Failed to get the account store for user {UserId}: {Error}", user.Id, accountStore.Message.Error);
+        var accountStoreResult = await GetAccountStore(user.Id);
+        if (accountStoreResult.Success is false)
             return Result.Fail<RecoverDto>(RecoveryFailed);
-        }
+
+        var accountStore = accountStoreResult.Value!;
 
         var device = deviceService.RegisterDevice(user, cmd.DevicePublicKey, cmd.SignalIdentityKey, cmd.DeviceAppVersion, cmd.DeviceType, cmd.DevicePlatform, DeviceConstants.ApprovedByAccount, cmd.DeviceApproval);
 
@@ -65,7 +60,22 @@ public sealed class RecoverCommandHandler(
 
         await unitOfWork.SaveChangesAsync(ct);
 
-        return Result.Ok(new RecoverDto(user.Id, device.Id, device.ConnectionId, accountStore.Message.Version, accountStore.Message.Ciphertext, accountStore.Message.RecoveryBox));
+        return Result.Ok(new RecoverDto(user.Id, device.Id, device.ConnectionId, accountStore.Version, accountStore.Ciphertext, accountStore.RecoveryBox));
+    }
+
+    private async ValueTask<Result<GetAccountStoreResponse>> GetAccountStore(Guid userId)
+    {
+        var response = await accountStoreClient.GetResponse<GetAccountStoreResponse>(new GetAccountStoreMessage
+        {
+            CorrelationId = Guid.NewGuid(),
+            UserId = userId
+        });
+
+        if (response.Message.IsSuccess)
+            return Result.Ok(response.Message);
+
+        logger.LogError("Failed to get account store");
+        return Result.Fail<GetAccountStoreResponse>(Errors.General.UnspecifiedError(response.Message.Error!));
     }
 
     private async Task<RecoveryChallenge?> ClaimChallenge(RecoverCommand cmd, CancellationToken ct)
