@@ -19,4 +19,6 @@ public sealed record SignupCommand : ICommand<SignupDto>
     public required DevicePlatform DevicePlatform { get; init; }
     public required byte[] StoreCiphertext { get; init; }
     public required byte[] StoreRecoveryBox { get; init; }
+    public required string ProfileVersion { get; init; }
+    public required byte[] ProfileCiphertext { get; init; }
 }

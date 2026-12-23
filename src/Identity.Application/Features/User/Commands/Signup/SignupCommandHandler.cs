@@ -26,7 +26,7 @@ public sealed class SignupCommandHandler(
     IDeviceService deviceService,
     IUnitOfWork unitOfWork,
     IRequestClient<CreateUserProfileMessage> profileClient,
-    IRequestClient<CreateAccountStoreMessage> accountStoreClient,
+    IRequestClient<CreateProfileAccountMessage> profileAccountClient,
     IChatClientService chatClientService,
     IUserTagGenerator userTagGenerator,
     ILogger<SignupCommandHandler> logger)
@@ -58,9 +58,9 @@ public sealed class SignupCommandHandler(
         if (createProfileResult.Success is false)
             return Result.Fail<SignupDto>(createProfileResult.Error);
 
-        var createAccountStoreResult = await CreateAccountStore(user.Id, cmd.StoreCiphertext, cmd.StoreRecoveryBox);
-        if (createAccountStoreResult.Success is false)
-            return Result.Fail<SignupDto>(createAccountStoreResult.Error);
+        var createProfileAccountResult = await CreateProfileAccount(user.Id, cmd.StoreCiphertext, cmd.StoreRecoveryBox, cmd.ProfileVersion, cmd.ProfileCiphertext);
+        if (createProfileAccountResult.Success is false)
+            return Result.Fail<SignupDto>(createProfileAccountResult.Error);
 
         var createClientResult = await chatClientService.CreateClientAsync(user.Id, device.Id, device.ConnectionId, ct);
         if (createClientResult.Success is false)
@@ -131,20 +131,22 @@ public sealed class SignupCommandHandler(
         return null;
     }
 
-    private async ValueTask<Result> CreateAccountStore(Guid userId, byte[] ciphertext, byte[] recoveryBox)
+    private async ValueTask<Result> CreateProfileAccount(Guid userId, byte[] ciphertext, byte[] recoveryBox, string profileVersion, byte[] profileCiphertext)
     {
-        var response = await accountStoreClient.GetResponse<CreateAccountStoreResponse>(new CreateAccountStoreMessage
+        var response = await profileAccountClient.GetResponse<CreateProfileAccountResponse>(new CreateProfileAccountMessage
         {
             CorrelationId = Guid.NewGuid(),
             UserId = userId,
             Ciphertext = ciphertext,
-            RecoveryBox = recoveryBox
+            RecoveryBox = recoveryBox,
+            ProfileVersion = profileVersion,
+            ProfileCiphertext = profileCiphertext
         });
 
         if (response.Message.IsSuccess)
             return Result.Ok();
 
-        logger.LogError("Failed to create account store");
+        logger.LogError("Failed to create profile and account store");
         return Result.Fail(Errors.General.UnspecifiedError(response.Message.Error!));
     }
 

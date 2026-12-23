@@ -47,7 +47,7 @@ public class SignupCommandHandlerTest : IntegrationTestBase
             sp.GetRequiredService<IDeviceService>(),
             sp.GetRequiredService<IUnitOfWork>(),
             sp.GetRequiredService<IRequestClient<CreateUserProfileMessage>>(),
-            sp.GetRequiredService<IRequestClient<CreateAccountStoreMessage>>(),
+            sp.GetRequiredService<IRequestClient<CreateProfileAccountMessage>>(),
             sp.GetRequiredService<IChatClientService>(),
             sp.GetRequiredService<IUserTagGenerator>(),
             sp.GetRequiredService<ILogger<SignupCommandHandler>>());
@@ -203,6 +203,8 @@ public class SignupCommandHandlerTest : IntegrationTestBase
             UserId = Guid.NewGuid(),
             StoreCiphertext = new byte[16 * 1024],
             StoreRecoveryBox = new byte[104],
+            ProfileVersion = new string('a', 64),
+            ProfileCiphertext = new byte[256],
             Username = "validUser",
             AccountPublicKey = account.PublicKey,
             ChallengeId = challenge.Id,
