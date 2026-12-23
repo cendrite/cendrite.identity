@@ -17,6 +17,9 @@ using Identity.Domain.Events.User;
 using Identity.Domain.Services.User;
 using Microsoft.Extensions.Logging;
 using Identity.Test.Unit.Setup.Helpers;
+using Cendrite.Message.Contracts.Messages.AccountStore;
+using Cendrite.Message.Contracts.Responses.AccountStore;
+using MassTransit;
 
 namespace Identity.Test.Unit.UserTest.CommandTest.RecoverTest;
 
@@ -32,6 +35,7 @@ public class RecoverCommandHandlerTest
     private readonly IDeviceService _fakeDeviceService = A.Fake<IDeviceService>();
     private readonly IUnitOfWork _fakeUnitOfWork = A.Fake<IUnitOfWork>();
     private readonly IChatClientService _fakeClient = A.Fake<IChatClientService>();
+    private readonly IRequestClient<GetAccountStoreMessage> _fakeAccountStoreClient = A.Fake<IRequestClient<GetAccountStoreMessage>>();
     private readonly RecoverCommandHandler _sut;
 
     private readonly RecoveryChallenge _challenge = RecoveryChallenge.Create(AccountKey);
@@ -40,7 +44,7 @@ public class RecoverCommandHandlerTest
     public RecoverCommandHandlerTest()
     {
         _sut = new RecoverCommandHandler(_fakeRepo, _fakeCache, _fakeVerifier, _fakeDeviceService, _fakeUnitOfWork, _fakeClient,
-            A.Fake<ILogger<RecoverCommandHandler>>());
+            _fakeAccountStoreClient, A.Fake<ILogger<RecoverCommandHandler>>());
 
         A.CallTo(() => _fakeCache.GetChallengeAsync(_challenge.Id, A<CancellationToken>._)).Returns(_challenge);
         A.CallTo(() => _fakeCache.TryClaimChallengeAsync(_challenge.Id, A<CancellationToken>._)).Returns(true);
@@ -50,6 +54,7 @@ public class RecoverCommandHandlerTest
             .ReturnsLazily((User user, string key, string signal, string version, DeviceType type, DevicePlatform platform, string? approvedBy, string? approval) =>
                 new Device(Guid.NewGuid(), key, signal, version, type, platform, user.Id, approvedBy, approval));
         RespondFromChatServer(isSuccess: true);
+        RespondFromAccountStore();
     }
 
     private RecoverCommand Command() => new()
@@ -64,6 +69,14 @@ public class RecoverCommandHandlerTest
         DeviceType = DeviceType.Desktop,
         DevicePlatform = DevicePlatform.Linux,
     };
+
+    private void RespondFromAccountStore()
+    {
+        var response = A.Fake<Response<GetAccountStoreResponse>>();
+        A.CallTo(() => response.Message).Returns(new GetAccountStoreResponse { CorrelationId = Guid.NewGuid(), Version = 1, Ciphertext = new byte[16 * 1024], RecoveryBox = new byte[104] });
+        A.CallTo(() => _fakeAccountStoreClient.GetResponse<GetAccountStoreResponse>(A<GetAccountStoreMessage>._, A<CancellationToken>._, A<RequestTimeout>._))
+            .Returns(response);
+    }
 
     private void RespondFromChatServer(bool isSuccess) =>
         A.CallTo(() => _fakeClient.CreateClientAsync(A<Guid>._, A<Guid>._, A<Guid>._, A<CancellationToken>._))
