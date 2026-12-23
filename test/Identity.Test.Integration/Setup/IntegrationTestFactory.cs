@@ -28,13 +28,11 @@ namespace Identity.Test.Integration.Setup;
 public class IntegrationTestFactory<TProgram, TDbContext> : WebApplicationFactory<TProgram>, IAsyncLifetime
     where TProgram : class where TDbContext : DbContext
 {
-    private readonly PostgreSqlContainer _dbContainer = new PostgreSqlBuilder()
-        .WithImage("postgres:latest")
+    private readonly PostgreSqlContainer _dbContainer = new PostgreSqlBuilder("postgres:latest")
         .WithCleanUp(true)
         .Build();
 
-    private readonly IContainer _valkeyContainer = new ContainerBuilder()
-        .WithImage("valkey/valkey:latest")
+    private readonly IContainer _valkeyContainer = new ContainerBuilder("valkey/valkey:latest")
         .WithCommand("valkey-server", "--user", "default", "off", "--user", "identity", "on", ">test-password", "~*", "&*", "+@all")
         .WithExposedPort(6974)
         .WithPortBinding(6974, 6379)
