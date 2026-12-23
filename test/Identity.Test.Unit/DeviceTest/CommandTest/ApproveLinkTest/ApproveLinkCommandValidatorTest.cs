@@ -13,6 +13,7 @@ public class ApproveLinkCommandValidatorTest
         DeviceId = Guid.NewGuid(),
         PendingLinkId = Guid.NewGuid(),
         Approval = Convert.ToBase64String(new byte[64]),
+        SealedAccountStoreKey = "sealed-account-store-key",
     };
 
     [Fact]

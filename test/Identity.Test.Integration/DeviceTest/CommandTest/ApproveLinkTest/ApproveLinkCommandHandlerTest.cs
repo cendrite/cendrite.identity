@@ -103,11 +103,12 @@ public class ApproveLinkCommandHandlerTest : IntegrationTestBase
         DeviceId = issuer.Id,
         PendingLinkId = pending.Id,
         Approval = approval,
+        SealedAccountStoreKey = "sealed-account-store-key",
     };
 
     private async Task<PendingLink> AddPending(User user, Device issuer, KeyPair device, PendingLinkStatus status = PendingLinkStatus.Pending)
     {
-        var pending = new PendingLink(Guid.NewGuid(), user.Id, issuer.Id, device.PublicKey, "BQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", "1.0", DeviceType.Desktop, DevicePlatform.Linux,
+        var pending = new PendingLink(Guid.NewGuid(), user.Id, issuer.Id, device.PublicKey, "BQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", "1.0", DeviceType.Desktop, DevicePlatform.Linux, "link-public-key", "link-public-key-signature",
             "poll-secret-hash", DateTime.UtcNow.AddMinutes(5), status);
         await _cache.SetPendingAsync(pending, CancellationToken.None);
         return pending;

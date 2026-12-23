@@ -21,6 +21,12 @@ public class RedeemLinkCodeCommandValidator : AbstractValidator<RedeemLinkCodeCo
         RuleFor(x => x.SignalIdentityKey)
             .MustBeSignalIdentityKey().WithMessage(Errors.General.UnexpectedValue(nameof(RedeemLinkCodeCommand.SignalIdentityKey)).Description);
 
+        RuleFor(x => x.LinkPublicKey)
+            .MustBePublicKey().WithMessage(Errors.General.UnexpectedValue(nameof(RedeemLinkCodeCommand.LinkPublicKey)).Description);
+
+        RuleFor(x => x.LinkPublicKeySignature)
+            .MustBeSignature().WithMessage(Errors.General.UnexpectedValue(nameof(RedeemLinkCodeCommand.LinkPublicKeySignature)).Description);
+
         RuleFor(x => x.DeviceAppVersion)
             .MustBeAppVersion().WithMessage(Errors.General.UnexpectedValue(nameof(RedeemLinkCodeCommand.DeviceAppVersion)).Description);
 

@@ -50,6 +50,8 @@ public class RedeemLinkCodeCommandHandlerTest
         DeviceAppVersion = "1.0",
         DeviceType = DeviceType.Desktop,
         DevicePlatform = DevicePlatform.Windows,
+        LinkPublicKey = Convert.ToBase64String(new byte[32]),
+        LinkPublicKeySignature = Convert.ToBase64String(new byte[64]),
     };
 
     private void AssertNoPendingLink()

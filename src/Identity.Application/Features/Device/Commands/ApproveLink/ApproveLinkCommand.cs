@@ -8,4 +8,5 @@ public sealed record ApproveLinkCommand : ICommand
     public required Guid DeviceId { get; init; }
     public required Guid PendingLinkId { get; init; }
     public required string Approval { get; init; }
+    public required string SealedAccountStoreKey { get; init; }
 }

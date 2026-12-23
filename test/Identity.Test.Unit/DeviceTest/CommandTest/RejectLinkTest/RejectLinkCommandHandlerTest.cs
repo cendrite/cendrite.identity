@@ -13,7 +13,7 @@ public class RejectLinkCommandHandlerTest
     private readonly IDeviceLinkCache _fakeCache = A.Fake<IDeviceLinkCache>();
     private readonly RejectLinkCommandHandler _sut;
     private readonly PendingLink _pending = new(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), "device-key", "BQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", "1.0", DeviceType.Desktop,
-        DevicePlatform.Linux, "poll-secret-hash", DateTime.UtcNow.AddMinutes(5));
+        DevicePlatform.Linux, "link-public-key", "link-public-key-signature", "poll-secret-hash", DateTime.UtcNow.AddMinutes(5));
 
     public RejectLinkCommandHandlerTest()
     {

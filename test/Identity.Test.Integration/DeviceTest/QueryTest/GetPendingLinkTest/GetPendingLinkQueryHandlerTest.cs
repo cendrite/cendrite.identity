@@ -58,7 +58,7 @@ public class GetPendingLinkQueryHandlerTest : IntegrationTestBase
 
     private async Task<PendingLink> AddPending(User user, Device issuer)
     {
-        var pending = new PendingLink(Guid.NewGuid(), user.Id, issuer.Id, new KeyPair().PublicKey, "BQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", "1.0", DeviceType.Desktop, DevicePlatform.Linux,
+        var pending = new PendingLink(Guid.NewGuid(), user.Id, issuer.Id, new KeyPair().PublicKey, "BQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", "1.0", DeviceType.Desktop, DevicePlatform.Linux, "link-public-key", "link-public-key-signature",
             "poll-secret-hash", DateTime.UtcNow.AddMinutes(5));
         await _cache.SetPendingAsync(pending, CancellationToken.None);
         return pending;
