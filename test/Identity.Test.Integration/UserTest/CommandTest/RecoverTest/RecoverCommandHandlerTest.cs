@@ -21,6 +21,7 @@ using Identity.Test.Integration.Setup.Helpers;
 using MassTransit;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Cendrite.Message.Contracts.Messages.AccountStore;
 
 namespace Identity.Test.Integration.UserTest.CommandTest.RecoverTest;
 
@@ -44,6 +45,7 @@ public class RecoverCommandHandlerTest : IntegrationTestBase
             sp.GetRequiredService<IDeviceService>(),
             sp.GetRequiredService<IUnitOfWork>(),
             sp.GetRequiredService<IChatClientService>(),
+            sp.GetRequiredService<IRequestClient<GetAccountStoreMessage>>(),
             sp.GetRequiredService<ILogger<RecoverCommandHandler>>());
     }
 

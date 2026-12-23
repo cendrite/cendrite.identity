@@ -11,6 +11,9 @@ using Identity.Domain.Constants;
 using Identity.Domain.Events.User;
 using Identity.Domain.Services.User;
 using Microsoft.Extensions.Logging;
+using Cendrite.Message.Contracts.Messages.AccountStore;
+using Cendrite.Message.Contracts.Responses.AccountStore;
+using MassTransit;
 
 namespace Identity.Application.Features.User.Commands.Recover;
 
@@ -21,6 +24,7 @@ public sealed class RecoverCommandHandler(
     IDeviceService deviceService,
     IUnitOfWork unitOfWork,
     IChatClientService chatClientService,
+    IRequestClient<GetAccountStoreMessage> accountStoreClient,
     ILogger<RecoverCommandHandler> logger)
     : ICommandHandler<RecoverCommand, RecoverDto>
 {
@@ -40,6 +44,17 @@ public sealed class RecoverCommandHandler(
             return Result.Fail<RecoverDto>(RecoveryFailed);
         }
 
+        var accountStore = await accountStoreClient.GetResponse<GetAccountStoreResponse>(new GetAccountStoreMessage
+        {
+            CorrelationId = Guid.NewGuid(),
+            UserId = user.Id
+        });
+        if (accountStore.Message.IsSuccess is false)
+        {
+            logger.LogError("Failed to get the account store for user {UserId}: {Error}", user.Id, accountStore.Message.Error);
+            return Result.Fail<RecoverDto>(RecoveryFailed);
+        }
+
         var device = deviceService.RegisterDevice(user, cmd.DevicePublicKey, cmd.SignalIdentityKey, cmd.DeviceAppVersion, cmd.DeviceType, cmd.DevicePlatform, DeviceConstants.ApprovedByAccount, cmd.DeviceApproval);
 
         var createClientResult = await chatClientService.CreateClientAsync(user.Id, device.Id, device.ConnectionId, ct);
@@ -50,7 +65,7 @@ public sealed class RecoverCommandHandler(
 
         await unitOfWork.SaveChangesAsync(ct);
 
-        return Result.Ok(new RecoverDto(user.Id, device.Id, device.ConnectionId));
+        return Result.Ok(new RecoverDto(user.Id, device.Id, device.ConnectionId, accountStore.Message.Version, accountStore.Message.Ciphertext, accountStore.Message.RecoveryBox));
     }
 
     private async Task<RecoveryChallenge?> ClaimChallenge(RecoverCommand cmd, CancellationToken ct)

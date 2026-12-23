@@ -97,6 +97,17 @@ public class IntegrationTestFactory<TProgram, TDbContext> : WebApplicationFactor
                     });
                 });
 
+                cfg.AddHandler<GetAccountStoreMessage>(async cxt =>
+                {
+                    await cxt.RespondAsync(new GetAccountStoreResponse
+                    {
+                        CorrelationId = Guid.NewGuid(),
+                        Version = 1,
+                        Ciphertext = new byte[16 * 1024],
+                        RecoveryBox = new byte[104]
+                    });
+                });
+
                 cfg.AddHandler<CreateClientMessage>(async cxt =>
                 {
                     await cxt.RespondAsync(new CreateClientResponse
