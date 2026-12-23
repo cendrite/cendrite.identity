@@ -14,7 +14,7 @@ public sealed class GetLinkStatusQueryHandler(
     IRateLimiter rateLimiter)
     : IQueryHandler<GetLinkStatusQuery, LinkStatusDto>
 {
-    private static readonly LinkStatusDto Expired = new("Expired", null, null, null);
+    private static readonly LinkStatusDto Expired = new("Expired", null, null, null, null);
 
     public async ValueTask<Result<LinkStatusDto>> Handle(GetLinkStatusQuery q, CancellationToken ct)
     {
@@ -27,10 +27,10 @@ public sealed class GetLinkStatusQueryHandler(
 
         return pending.Status switch
         {
-            PendingLinkStatus.Approved => Result.Ok(new LinkStatusDto("Approved", pending.UserId, pending.DeviceId, pending.DeviceConnectionId)),
-            PendingLinkStatus.Rejected => Result.Ok(new LinkStatusDto("Rejected", null, null, null)),
+            PendingLinkStatus.Approved => Result.Ok(new LinkStatusDto("Approved", pending.UserId, pending.DeviceId, pending.DeviceConnectionId, pending.SealedAccountStoreKey)),
+            PendingLinkStatus.Rejected => Result.Ok(new LinkStatusDto("Rejected", null, null, null, null)),
             _ when pending.Expired => Result.Ok(Expired),
-            _ => Result.Ok(new LinkStatusDto("Pending", null, null, null)),
+            _ => Result.Ok(new LinkStatusDto("Pending", null, null, null, null)),
         };
     }
 

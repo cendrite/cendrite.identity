@@ -16,6 +16,8 @@ public class RedeemLinkCodeCommandValidatorTest
         DeviceAppVersion = "1.0",
         DeviceType = DeviceType.Desktop,
         DevicePlatform = DevicePlatform.Linux,
+        LinkPublicKey = Convert.ToBase64String(new byte[32]),
+        LinkPublicKeySignature = Convert.ToBase64String(new byte[64]),
     };
 
     [Fact]

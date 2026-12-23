@@ -11,11 +11,14 @@ public sealed record PendingLink(
     string DeviceAppVersion,
     DeviceType DeviceType,
     DevicePlatform DevicePlatform,
+    string LinkPublicKey,
+    string LinkPublicKeySignature,
     string PollSecretHash,
     DateTime ExpiresAt,
     PendingLinkStatus Status = PendingLinkStatus.Pending,
     Guid? DeviceId = null,
-    Guid? DeviceConnectionId = null)
+    Guid? DeviceConnectionId = null,
+    string? SealedAccountStoreKey = null)
 {
     public bool Expired => DateTime.UtcNow > ExpiresAt;
 

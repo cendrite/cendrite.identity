@@ -182,6 +182,7 @@ internal sealed class UserEndpoints : IEndpoint
                     DeviceId = ctx.User.GetDeviceId(),
                     PendingLinkId = pendingLinkId,
                     Approval = body.Approval,
+                    SealedAccountStoreKey = body.SealedAccountStoreKey,
                 });
                 return result.Success ? Results.Ok() : result.ToProblemDetails();
             })

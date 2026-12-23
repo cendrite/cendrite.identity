@@ -22,7 +22,7 @@ public class GetLinkStatusQueryHandlerTest
     public GetLinkStatusQueryHandlerTest()
     {
         _sut = new GetLinkStatusQueryHandler(_fakeCache, _fakeRateLimiter);
-        _pending = new PendingLink(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), "device-key", "BQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", "1.0", DeviceType.Desktop, DevicePlatform.Linux,
+        _pending = new PendingLink(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), "device-key", "BQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", "1.0", DeviceType.Desktop, DevicePlatform.Linux, "link-public-key", "link-public-key-signature",
             Convert.ToBase64String(SHA256.HashData(_secret)), DateTime.UtcNow.AddMinutes(5));
 
         A.CallTo(() => _fakeRateLimiter.IsAllowedAsync(A<string>._, A<int>._, A<TimeSpan>._, A<CancellationToken>._)).Returns(true);
@@ -45,7 +45,7 @@ public class GetLinkStatusQueryHandlerTest
         var result = await _sut.Handle(Query(), CancellationToken.None);
 
         // Assert
-        result.Value.Should().BeEquivalentTo(new LinkStatusDto("Pending", null, null, null));
+        result.Value.Should().BeEquivalentTo(new LinkStatusDto("Pending", null, null, null, null));
     }
 
     [Fact]
@@ -59,7 +59,7 @@ public class GetLinkStatusQueryHandlerTest
         var result = await _sut.Handle(Query(), CancellationToken.None);
 
         // Assert
-        result.Value.Should().BeEquivalentTo(new LinkStatusDto("Approved", approved.UserId, approved.DeviceId, approved.DeviceConnectionId));
+        result.Value.Should().BeEquivalentTo(new LinkStatusDto("Approved", approved.UserId, approved.DeviceId, approved.DeviceConnectionId, null));
     }
 
     [Fact]
@@ -101,7 +101,7 @@ public class GetLinkStatusQueryHandlerTest
         var result = await _sut.Handle(Query(secret), CancellationToken.None);
 
         // Assert
-        result.Value.Should().BeEquivalentTo(new LinkStatusDto("Expired", null, null, null));
+        result.Value.Should().BeEquivalentTo(new LinkStatusDto("Expired", null, null, null, null));
     }
 
     [Fact]

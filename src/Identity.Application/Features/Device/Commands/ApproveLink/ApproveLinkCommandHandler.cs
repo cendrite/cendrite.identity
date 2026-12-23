@@ -60,6 +60,7 @@ public sealed class ApproveLinkCommandHandler(
             Status = PendingLinkStatus.Approved,
             DeviceId = device.Id,
             DeviceConnectionId = device.ConnectionId,
+            SealedAccountStoreKey = cmd.SealedAccountStoreKey,
         }, ct);
 
         return Result.Ok();

@@ -13,5 +13,9 @@ public class ApproveLinkCommandValidator : AbstractValidator<ApproveLinkCommand>
 
         RuleFor(x => x.Approval)
             .MustBeSignature().WithMessage(Errors.General.UnexpectedValue(nameof(ApproveLinkCommand.Approval)).Description);
+
+        RuleFor(x => x.SealedAccountStoreKey)
+            .NotEmpty().WithMessage(Errors.General.ValueIsEmpty(nameof(ApproveLinkCommand.SealedAccountStoreKey)).Description)
+            .Must(x => x.Length <= 512).WithMessage(Errors.General.ValueTooLarge(nameof(ApproveLinkCommand.SealedAccountStoreKey), 512).Description);
     }
 }

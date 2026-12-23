@@ -43,6 +43,8 @@ public sealed class RedeemLinkCodeCommandHandler(
             cmd.DeviceAppVersion,
             cmd.DeviceType,
             cmd.DevicePlatform,
+            cmd.LinkPublicKey,
+            cmd.LinkPublicKeySignature,
             HashSecret(pollSecret),
             code.ExpiresAt);
 

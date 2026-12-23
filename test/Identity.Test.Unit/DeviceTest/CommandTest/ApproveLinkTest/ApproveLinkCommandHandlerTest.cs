@@ -43,7 +43,7 @@ public class ApproveLinkCommandHandlerTest
 
         _approver = new Device(Guid.NewGuid(), "approver-key", "BQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", "1.0", DeviceType.Desktop, DevicePlatform.Linux, _user.Id);
         _user.AddDevice(_approver);
-        _pending = new PendingLink(Guid.NewGuid(), _user.Id, _approver.Id, NewDeviceKey, "BQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", "1.0", DeviceType.Desktop, DevicePlatform.Windows,
+        _pending = new PendingLink(Guid.NewGuid(), _user.Id, _approver.Id, NewDeviceKey, "BQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", "1.0", DeviceType.Desktop, DevicePlatform.Windows, "link-public-key", "link-public-key-signature",
             "poll-secret-hash", DateTime.UtcNow.AddMinutes(5));
 
         A.CallTo(() => _fakeCache.GetPendingAsync(_pending.Id, A<CancellationToken>._)).Returns(_pending);
@@ -62,6 +62,7 @@ public class ApproveLinkCommandHandlerTest
         DeviceId = deviceId ?? _approver.Id,
         PendingLinkId = _pending.Id,
         Approval = "approval",
+        SealedAccountStoreKey = "sealed-account-store-key",
     };
 
     private void RespondFromChatServer(bool isSuccess) =>
