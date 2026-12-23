@@ -60,14 +60,17 @@ builder.Services.AddOpenApi();
 
 var app = builder.Build();
 
-app.MapOpenApi();
-app.MapScalarApiReference(options =>
+if (app.Environment.IsDevelopment())
 {
-    options.WithTitle("Identity.API V1")
-        .WithTheme(ScalarTheme.Purple)
-        .HideDarkModeToggle()
-        .WithDefaultHttpClient(ScalarTarget.JavaScript, ScalarClient.Axios);
-});
+    app.MapOpenApi();
+    app.MapScalarApiReference(options =>
+    {
+        options.WithTitle("Identity.API V1")
+            .WithTheme(ScalarTheme.Purple)
+            .HideDarkModeToggle()
+            .WithDefaultHttpClient(ScalarTarget.JavaScript, ScalarClient.Axios);
+    });
+}
 
 if (app.Environment.IsProduction())
 {
