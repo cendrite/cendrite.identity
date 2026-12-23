@@ -24,6 +24,12 @@ public class SignupCommandValidator : AbstractValidator<SignupCommand>
         RuleFor(x => x.StoreRecoveryBox)
             .NotEmpty().WithMessage(Errors.General.ValueIsEmpty(nameof(SignupCommand.StoreRecoveryBox)).Description);
 
+        RuleFor(x => x.ProfileVersion)
+            .NotEmpty().WithMessage(Errors.General.ValueIsEmpty(nameof(SignupCommand.ProfileVersion)).Description);
+
+        RuleFor(x => x.ProfileCiphertext)
+            .NotEmpty().WithMessage(Errors.General.ValueIsEmpty(nameof(SignupCommand.ProfileCiphertext)).Description);
+
         RuleFor(x => x.ChallengeId)
             .NotEmpty().WithMessage(Errors.General.ValueIsEmpty(nameof(SignupCommand.ChallengeId)).Description);
 

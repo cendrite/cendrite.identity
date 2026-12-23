@@ -87,9 +87,9 @@ public class IntegrationTestFactory<TProgram, TDbContext> : WebApplicationFactor
                     });
                 });
 
-                cfg.AddHandler<CreateAccountStoreMessage>(async cxt =>
+                cfg.AddHandler<CreateProfileAccountMessage>(async cxt =>
                 {
-                    await cxt.RespondAsync(new CreateAccountStoreResponse
+                    await cxt.RespondAsync(new CreateProfileAccountResponse
                     {
                         CorrelationId = Guid.NewGuid()
                     });

@@ -38,7 +38,7 @@ public class SignupCommandHandlerTest
     private readonly IDeviceService _fakeDeviceService = A.Fake<IDeviceService>();
     private readonly IUnitOfWork _fakeUnitOfWork = A.Fake<IUnitOfWork>();
     private readonly IRequestClient<CreateUserProfileMessage> _fakeProfileClient = A.Fake<IRequestClient<CreateUserProfileMessage>>();
-    private readonly IRequestClient<CreateAccountStoreMessage> _fakeAccountStoreClient = A.Fake<IRequestClient<CreateAccountStoreMessage>>();
+    private readonly IRequestClient<CreateProfileAccountMessage> _fakeProfileAccountClient = A.Fake<IRequestClient<CreateProfileAccountMessage>>();
     private readonly IChatClientService _fakeClientClient = A.Fake<IChatClientService>();
     private readonly IUserTagGenerator _fakeTagGenerator = A.Fake<IUserTagGenerator>();
     private readonly SignupCommandHandler _sut;
@@ -48,7 +48,7 @@ public class SignupCommandHandlerTest
     public SignupCommandHandlerTest()
     {
         _sut = new SignupCommandHandler(_fakeRepo, _fakeCache, _fakeProofOfWork, _fakeVerifier, _fakeDeviceService, _fakeUnitOfWork,
-            _fakeProfileClient, _fakeAccountStoreClient, _fakeClientClient, _fakeTagGenerator, A.Fake<ILogger<SignupCommandHandler>>());
+            _fakeProfileClient, _fakeProfileAccountClient, _fakeClientClient, _fakeTagGenerator, A.Fake<ILogger<SignupCommandHandler>>());
 
         A.CallTo(() => _fakeCache.GetChallengeAsync(_challenge.Id, A<CancellationToken>._)).Returns(_challenge);
         A.CallTo(() => _fakeCache.TryClaimChallengeAsync(_challenge.Id, A<CancellationToken>._)).Returns(true);
@@ -61,7 +61,7 @@ public class SignupCommandHandlerTest
             .ReturnsLazily((User user, string key, string signal, string version, DeviceType type, DevicePlatform platform, string? approvedBy, string? approval) =>
                 new Device(Guid.NewGuid(), key, signal, version, type, platform, user.Id, approvedBy, approval));
         RespondFromProfile(isSuccess: true);
-        RespondFromAccountStore(isSuccess: true);
+        RespondFromProfileAccount(isSuccess: true);
         RespondFromChatServer(isSuccess: true);
     }
 
@@ -70,6 +70,8 @@ public class SignupCommandHandlerTest
         UserId = Guid.NewGuid(),
         StoreCiphertext = new byte[16 * 1024],
         StoreRecoveryBox = new byte[104],
+        ProfileVersion = new string('a', 64),
+        ProfileCiphertext = new byte[256],
         Username = "validUser",
         AccountPublicKey = AccountKey,
         ChallengeId = _challenge.Id,
@@ -91,11 +93,11 @@ public class SignupCommandHandlerTest
             .Returns(response);
     }
 
-    private void RespondFromAccountStore(bool isSuccess)
+    private void RespondFromProfileAccount(bool isSuccess)
     {
-        var response = A.Fake<Response<CreateAccountStoreResponse>>();
-        A.CallTo(() => response.Message).Returns(new CreateAccountStoreResponse { CorrelationId = Guid.NewGuid(), IsSuccess = isSuccess });
-        A.CallTo(() => _fakeAccountStoreClient.GetResponse<CreateAccountStoreResponse>(A<CreateAccountStoreMessage>._, A<CancellationToken>._, A<RequestTimeout>._))
+        var response = A.Fake<Response<CreateProfileAccountResponse>>();
+        A.CallTo(() => response.Message).Returns(new CreateProfileAccountResponse { CorrelationId = Guid.NewGuid(), IsSuccess = isSuccess });
+        A.CallTo(() => _fakeProfileAccountClient.GetResponse<CreateProfileAccountResponse>(A<CreateProfileAccountMessage>._, A<CancellationToken>._, A<RequestTimeout>._))
             .Returns(response);
     }
 
