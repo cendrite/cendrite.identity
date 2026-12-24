@@ -16,9 +16,6 @@ public class SigningKeyRepository(IdentityDbContext context) : ISigningKeyReposi
         return context.SigningKey.FirstOrDefaultAsync(sk => sk.IsCurrent, ct);
     }
 
-    /// <summary>
-    /// Tracked, because the rotation job promotes the key it gets back.
-    /// </summary>
     public Task<SigningKey?> GetPendingAsync(CancellationToken ct = default)
     {
         return context.SigningKey

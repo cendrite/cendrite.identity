@@ -9,9 +9,6 @@ public interface ISigningKeyRepository : IRepository<SigningKey>
     /// </summary>
     Task<SigningKey?> GetCurrentAsync(CancellationToken ct = default);
 
-    /// <summary>
-    /// The oldest key published but not yet signing, tracked so the rotation job can promote it. Null when none is pending.
-    /// </summary>
     Task<SigningKey?> GetPendingAsync(CancellationToken ct = default);
 
     /// <summary>
