@@ -9,8 +9,10 @@ public interface ISigningKeyRepository : IRepository<SigningKey>
     /// </summary>
     Task<SigningKey?> GetCurrentAsync(CancellationToken ct = default);
 
+    Task<SigningKey?> GetPendingAsync(CancellationToken ct = default);
+
     /// <summary>
-    /// Every key that belongs in the JWKS: the current one plus retired keys still inside their grace period.
+    /// Every key that belongs in the JWKS: the current one, pending ones, and retired keys still inside their grace period.
     /// </summary>
     Task<IReadOnlyList<SigningKey>> GetPublishedAsync(DateTime now, CancellationToken ct = default);
 

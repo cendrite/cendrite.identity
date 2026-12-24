@@ -32,20 +32,35 @@ internal sealed class RotateSigningKeysJob(
             var now = timeProvider.GetUtcNow().UtcDateTime;
 
             var current = await signingKeyRepository.GetCurrentAsync(ct);
+            var pending = await signingKeyRepository.GetPendingAsync(ct);
 
-            if (current is null)
+            if (current is null && pending is null)
             {
-                var created = await CreateKeyAsync(ct);
+                var created = await CreateKeyAsync(isCurrent: true, ct);
                 logger.LogInformation("No signing key existed. Created {Kid}.", created.Kid);
             }
-            else if (now - current.Created >= options.RotationInterval)
+            else if (current is null)
+            {
+                pending!.Promote();
+                logger.LogInformation("No signing key was current. Promoted {Kid}.", pending.Kid);
+            }
+            else if (pending is null && now - current.Created >= options.RotationInterval - options.PublishLead)
+            {
+                var created = await CreateKeyAsync(isCurrent: false, ct);
+                logger.LogInformation(
+                    "Published signing key {Kid}. It replaces {CurrentKid} once it has been in the JWKS for {PublishLead}.",
+                    created.Kid, current.Kid, options.PublishLead);
+            }
+            else if (pending is not null
+                     && now - pending.Created >= options.PublishLead
+                     && now - current.Created >= options.RotationInterval)
             {
                 current.Retire(now, options.RetirementGracePeriod);
-                var created = await CreateKeyAsync(ct);
+                pending.Promote();
 
                 logger.LogInformation(
                     "Rotated signing key {OldKid} to {NewKid}. {OldKid} stays in the JWKS until {ExpiresAt:o}.",
-                    current.Kid, created.Kid, current.Kid, current.ExpiresAt);
+                    current.Kid, pending.Kid, current.Kid, current.ExpiresAt);
             }
 
             foreach (var purgeable in await signingKeyRepository.GetPurgeableAsync(now, ct))
@@ -63,7 +78,7 @@ internal sealed class RotateSigningKeysJob(
         }
     }
 
-    private async Task<SigningKey> CreateKeyAsync(CancellationToken ct)
+    private async Task<SigningKey> CreateKeyAsync(bool isCurrent, CancellationToken ct)
     {
         var generated = rsaKeyGenerator.GenerateKey(settings.Value.KeySize);
 
@@ -75,7 +90,8 @@ internal sealed class RotateSigningKeysJob(
             Kty,
             Use,
             Alg,
-            generated.Pkcs8PrivateKey);
+            generated.Pkcs8PrivateKey,
+            isCurrent);
 
         await signingKeyRepository.CreateAsync(key, ct);
         return key;
