@@ -55,13 +55,8 @@ internal sealed class RotateSigningKeysJob(
                      && now - pending.Created >= options.PublishLead
                      && now - current.Created >= options.RotationInterval)
             {
-                await unitOfWork.ExecuteInTransactionAsync(async token =>
-                {
-                    current.Retire(now, options.RetirementGracePeriod);
-                    await unitOfWork.SaveChangesAsync(token);
-                    pending.Promote();
-                    await unitOfWork.SaveChangesAsync(token);
-                }, ct);
+                current.Retire(now, options.RetirementGracePeriod);
+                pending.Promote();
 
                 logger.LogInformation(
                     "Rotated signing key {OldKid} to {NewKid}. {OldKid} stays in the JWKS until {ExpiresAt:o}.",

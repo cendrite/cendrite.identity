@@ -31,8 +31,6 @@ public class RotateSigningKeysJobTests
     {
         A.CallTo(() => _fakeKeyGenerator.GenerateKey(A<int>._))
             .ReturnsLazily(() => new GeneratedRsaKey(Guid.NewGuid().ToString("N"), "n", "AQAB", [1, 2, 3]));
-        A.CallTo(() => _fakeUnitOfWork.ExecuteInTransactionAsync(A<Func<CancellationToken, Task>>._, A<CancellationToken>._))
-            .ReturnsLazily((Func<CancellationToken, Task> work, CancellationToken ct) => work(ct));
         A.CallTo(() => _fakeRepository.GetPurgeableAsync(A<DateTime>._, A<CancellationToken>._))
             .Returns([]);
 
@@ -137,8 +135,7 @@ public class RotateSigningKeysJobTests
         current.IsCurrent.Should().BeFalse();
         current.ExpiresAt.Should().Be(now.Add(Settings.RetirementGracePeriod));
         current.IsPublished(now).Should().BeTrue();
-        A.CallTo(() => _fakeUnitOfWork.ExecuteInTransactionAsync(A<Func<CancellationToken, Task>>._, A<CancellationToken>._))
-            .MustHaveHappenedOnceExactly();
+        A.CallTo(() => _fakeUnitOfWork.SaveChangesAsync(A<CancellationToken>._)).MustHaveHappenedOnceExactly();
         A.CallTo(() => _fakeRepository.CreateAsync(A<SigningKey>._, A<CancellationToken>._)).MustNotHaveHappened();
     }
 
