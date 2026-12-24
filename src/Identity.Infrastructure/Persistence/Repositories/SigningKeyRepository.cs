@@ -17,13 +17,24 @@ public class SigningKeyRepository(IdentityDbContext context) : ISigningKeyReposi
     }
 
     /// <summary>
+    /// Tracked, because the rotation job promotes the key it gets back.
+    /// </summary>
+    public Task<SigningKey?> GetPendingAsync(CancellationToken ct = default)
+    {
+        return context.SigningKey
+            .Where(sk => sk.IsCurrent == false && sk.ExpiresAt == null)
+            .OrderBy(sk => sk.Created)
+            .FirstOrDefaultAsync(ct);
+    }
+
+    /// <summary>
     /// Untracked, because this feeds the public JWKS and is never mutated.
     /// </summary>
     public async Task<IReadOnlyList<SigningKey>> GetPublishedAsync(DateTime now, CancellationToken ct = default)
     {
         return await context.SigningKey
             .AsNoTracking()
-            .Where(sk => sk.IsCurrent || (sk.ExpiresAt != null && now < sk.ExpiresAt))
+            .Where(sk => sk.ExpiresAt == null || now < sk.ExpiresAt)
             .OrderByDescending(sk => sk.IsCurrent)
             .ThenByDescending(sk => sk.Created)
             .ToListAsync(ct);

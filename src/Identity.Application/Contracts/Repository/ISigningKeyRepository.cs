@@ -10,7 +10,12 @@ public interface ISigningKeyRepository : IRepository<SigningKey>
     Task<SigningKey?> GetCurrentAsync(CancellationToken ct = default);
 
     /// <summary>
-    /// Every key that belongs in the JWKS: the current one plus retired keys still inside their grace period.
+    /// The oldest key published but not yet signing, tracked so the rotation job can promote it. Null when none is pending.
+    /// </summary>
+    Task<SigningKey?> GetPendingAsync(CancellationToken ct = default);
+
+    /// <summary>
+    /// Every key that belongs in the JWKS: the current one, pending ones, and retired keys still inside their grace period.
     /// </summary>
     Task<IReadOnlyList<SigningKey>> GetPublishedAsync(DateTime now, CancellationToken ct = default);
 

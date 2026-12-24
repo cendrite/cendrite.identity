@@ -18,7 +18,8 @@ public sealed class SigningKey : AggregateRoot
     public byte[] PrivateKey { get; private set; }
 
     /// <summary>
-    /// True for the one key currently used to sign. Enforced by a partial unique index.
+    /// True for the one key currently used to sign. Enforced by a partial unique index. A key that is
+    /// neither current nor retired is pending: published in the JWKS, but not yet used to sign.
     /// </summary>
     public bool IsCurrent { get; private set; }
 
@@ -37,7 +38,8 @@ public sealed class SigningKey : AggregateRoot
         string kty,
         string use,
         string alg,
-        byte[] privateKey) : base(id)
+        byte[] privateKey,
+        bool isCurrent = true) : base(id)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(kid);
         ArgumentException.ThrowIfNullOrWhiteSpace(n);
@@ -57,6 +59,23 @@ public sealed class SigningKey : AggregateRoot
         Use = use;
         Alg = alg;
         PrivateKey = privateKey;
+        IsCurrent = isCurrent;
+    }
+
+    /// <summary>
+    /// Published in the JWKS ahead of signing, so services have fetched it before any token carries its kid.
+    /// </summary>
+    public bool IsPending => IsCurrent is false && ExpiresAt is null;
+
+    /// <summary>
+    /// Makes a pending key the one used to sign. The current key must be retired first.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">If the key is not pending.</exception>
+    public void Promote()
+    {
+        if (IsPending is false)
+            throw new InvalidOperationException($"Signing key '{Kid}' is not pending.");
+
         IsCurrent = true;
     }
 
@@ -78,9 +97,9 @@ public sealed class SigningKey : AggregateRoot
     }
 
     /// <summary>
-    /// Whether the key belongs in the JWKS: the current key, or a retired one still inside its grace period.
+    /// Whether the key belongs in the JWKS: the current key, a pending one, or a retired one still inside its grace period.
     /// </summary>
-    public bool IsPublished(DateTime now) => IsCurrent || (ExpiresAt is not null && now < ExpiresAt);
+    public bool IsPublished(DateTime now) => ExpiresAt is null || now < ExpiresAt;
 
     /// <summary>
     /// Whether the key can be deleted: retired, and past the point where a token it signed could still be valid.

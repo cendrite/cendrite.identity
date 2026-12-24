@@ -20,6 +20,22 @@ public class UnitOfWork(IdentityDbContext context) : IUnitOfWork
     }
 
     /// <summary>
+    /// Runs <paramref name="work"/> in one database transaction, inside the context's execution strategy
+    /// so a transient failure retries the whole unit.
+    /// </summary>
+    public Task ExecuteInTransactionAsync(Func<CancellationToken, Task> work, CancellationToken cancellationToken = default)
+    {
+        var strategy = context.Database.CreateExecutionStrategy();
+
+        return strategy.ExecuteAsync(async ct =>
+        {
+            await using var transaction = await context.Database.BeginTransactionAsync(ct);
+            await work(ct);
+            await transaction.CommitAsync(ct);
+        }, cancellationToken);
+    }
+
+    /// <summary>
     /// Converts domain events of all <see cref="AggregateRoot"/> entities tracked by the context into
     /// outbox messages and persists them to the database.
     /// </summary>
