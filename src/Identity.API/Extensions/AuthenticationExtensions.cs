@@ -11,6 +11,8 @@ internal static class AuthenticationExtensions
     {
         var jwtSettings = configuration.GetSection("Jwt").Get<JwtSettings>() ?? throw new InvalidOperationException("Jwt settings are not configured properly.");
 
+        AppContext.SetSwitch("Switch.Microsoft.IdentityModel.UpdateConfigAsBlocking", true);
+
         services.AddAuthentication()
             .AddJwtBearer(options =>
             {
