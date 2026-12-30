@@ -41,18 +41,6 @@ builder.Services.AddInfrastructure(configuration, Assembly.Load("Identity.Infras
 
 builder.Services.AddAuthentication(configuration);
 
-builder.Services.AddCors(options =>
-{
-    options.AddPolicy("AllowElectron", policy =>
-    {
-        var allowedOrigins = configuration.GetSection("AllowedOrigins").Get<string[]>();
-        policy.WithOrigins(allowedOrigins!)
-            .AllowAnyMethod()
-            .AllowCredentials()
-            .AllowAnyHeader();
-    });
-});
-
 builder.Services.AddEndpoints();
 builder.Services.AddHealthChecks()
     .AddDbContextCheck<IdentityDbContext>(tags: ["ready"]);
@@ -76,8 +64,6 @@ if (app.Environment.IsProduction())
 {
     app.Services.ApplyPendingMigrations();
 }
-
-app.UseCors("AllowElectron");
 
 app.UseAuthentication();
 
