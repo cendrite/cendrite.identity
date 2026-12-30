@@ -1,8 +1,6 @@
 using Cendrite.Domain.Common;
 using Cendrite.Message.Contracts.Messages.AccountStore;
-using Cendrite.Message.Contracts.Messages.Profile;
 using Cendrite.Message.Contracts.Responses.AccountStore;
-using Cendrite.Message.Contracts.Responses.Profile;
 using Identity.Application.Abstractions;
 using Identity.Application.Caching.SignupChallenge;
 using Identity.Application.Contracts.Cache;
@@ -25,7 +23,6 @@ public sealed class SignupCommandHandler(
     IVerifyNonceService signatureVerifier,
     IDeviceService deviceService,
     IUnitOfWork unitOfWork,
-    IRequestClient<CreateUserProfileMessage> profileClient,
     IRequestClient<CreateProfileAccountMessage> profileAccountClient,
     IChatClientService chatClientService,
     IUserTagGenerator userTagGenerator,
@@ -53,10 +50,6 @@ public sealed class SignupCommandHandler(
         var device = deviceService.RegisterDevice(user, cmd.DevicePublicKey, cmd.SignalIdentityKey, cmd.DeviceAppVersion, cmd.DeviceType, cmd.DevicePlatform, DeviceConstants.ApprovedByAccount, cmd.DeviceApproval);
 
         await userRepository.CreateAsync(user, ct);
-
-        var createProfileResult = await CreateProfile(user.Id, cmd.Username, user.UserTag);
-        if (createProfileResult.Success is false)
-            return Result.Fail<SignupDto>(createProfileResult.Error);
 
         var createProfileAccountResult = await CreateProfileAccount(user.Id, cmd.StoreCiphertext, cmd.StoreRecoveryBox, cmd.ProfileVersion, cmd.ProfileCiphertext);
         if (createProfileAccountResult.Success is false)
@@ -147,23 +140,6 @@ public sealed class SignupCommandHandler(
             return Result.Ok();
 
         logger.LogError("Failed to create profile and account store");
-        return Result.Fail(Errors.General.UnspecifiedError(response.Message.Error!));
-    }
-
-    private async ValueTask<Result> CreateProfile(Guid userId, string username, string userTag)
-    {
-        var response = await profileClient.GetResponse<CreateUserProfileResponse>(new CreateUserProfileMessage
-        {
-            CorrelationId = Guid.NewGuid(),
-            UserId = userId,
-            Username = username,
-            UserTag = userTag
-        });
-
-        if (response.Message.IsSuccess)
-            return Result.Ok();
-
-        logger.LogError("Failed to create user profile");
         return Result.Fail(Errors.General.UnspecifiedError(response.Message.Error!));
     }
 }
