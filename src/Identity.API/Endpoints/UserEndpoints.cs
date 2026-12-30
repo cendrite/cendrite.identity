@@ -7,7 +7,6 @@ using Identity.Application.Features.Device.Commands.RejectLink;
 using Identity.Application.Features.Device.Commands.Rename;
 using Identity.Application.Features.Device.Queries.GetLinkStatus;
 using Identity.Application.Features.Device.Queries.GetPendingLink;
-using Identity.Application.Features.Device.Queries.GetConnectionIdByUser;
 using Identity.Application.Features.Device.Queries.GetDeviceChain;
 using Identity.Application.Features.Device.Queries.GetDevices;
 using Identity.Application.Features.User.Commands.Delete;
@@ -199,20 +198,6 @@ internal sealed class UserEndpoints : IEndpoint
             })
             .RequireAuthorization()
             .Produces(StatusCodes.Status200OK)
-            .ProducesProblem(StatusCodes.Status404NotFound);
-
-        group.MapGet("/device/connectionid", async (ISender sender, HttpContext ctx) =>
-            {
-                var result = await sender.Send(new GetConnectionIdsByUserQuery { TenantId = ctx.User.GetUserId() });
-                if (!result.Success) return result.ToProblemDetails();
-
-                return result.Value!.ConnectionIds.Count != 0 ? Results.Ok(result.Value) : Results.NoContent();
-            })
-            .RequireAuthorization()
-            .Produces<GetConnectionIdsByUserDto>()
-            .Produces(StatusCodes.Status204NoContent)
-            .ProducesProblem(StatusCodes.Status400BadRequest)
-            .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status404NotFound);
     }
 }

@@ -2,7 +2,6 @@ using System.Buffers.Binary;
 using System.Security.Cryptography;
 using System.Text;
 using Cendrite.Message.Contracts.Messages.Client;
-using Cendrite.Message.Contracts.Messages.Profile;
 using FluentAssertions;
 using Identity.Application.Caching.SignupChallenge;
 using Identity.Application.Contracts.Cache;
@@ -46,7 +45,6 @@ public class SignupCommandHandlerTest : IntegrationTestBase
             sp.GetRequiredService<IVerifyNonceService>(),
             sp.GetRequiredService<IDeviceService>(),
             sp.GetRequiredService<IUnitOfWork>(),
-            sp.GetRequiredService<IRequestClient<CreateUserProfileMessage>>(),
             sp.GetRequiredService<IRequestClient<CreateProfileAccountMessage>>(),
             sp.GetRequiredService<IChatClientService>(),
             sp.GetRequiredService<IUserTagGenerator>(),
@@ -70,7 +68,6 @@ public class SignupCommandHandlerTest : IntegrationTestBase
         user.Id.Should().Be(result.Value!.UserId);
         user.AccountPublicKey.Should().Be(account.PublicKey);
         user.UserTag.Should().MatchRegex("^[0-9]{12}$");
-        Harness.Published.Select<CreateUserProfileMessage>().Should().Contain(m => m.Context.Message.UserTag == user.UserTag);
 
         var stored = Db.Device.Single();
         stored.Id.Should().Be(result.Value.DeviceId);
@@ -82,7 +79,6 @@ public class SignupCommandHandlerTest : IntegrationTestBase
         stored.ApprovedBy.Should().Be(DeviceConstants.ApprovedByAccount);
         stored.ApprovalSignature.Should().Be(cmd.DeviceApproval);
 
-        Harness.Published.Select<CreateUserProfileMessage>().Should().ContainSingle(m => m.Context.Message.UserId == user.Id);
         Harness.Published.Select<CreateClientMessage>().Should().ContainSingle(m => m.Context.Message.DeviceId == stored.Id && m.Context.Message.ConnectionId == stored.ConnectionId);
         (await _challengeCache.GetChallengeAsync(cmd.ChallengeId, CancellationToken.None)).Should().BeNull();
     }

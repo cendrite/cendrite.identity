@@ -1,7 +1,5 @@
 using System.Text;
 using Cendrite.Domain.Common;
-using Cendrite.Message.Contracts.Messages.Profile;
-using Cendrite.Message.Contracts.Responses.Profile;
 using FakeItEasy;
 using FluentAssertions;
 using Identity.Application.Caching.SignupChallenge;
@@ -37,7 +35,6 @@ public class SignupCommandHandlerTest
     private readonly IVerifyNonceService _fakeVerifier = A.Fake<IVerifyNonceService>();
     private readonly IDeviceService _fakeDeviceService = A.Fake<IDeviceService>();
     private readonly IUnitOfWork _fakeUnitOfWork = A.Fake<IUnitOfWork>();
-    private readonly IRequestClient<CreateUserProfileMessage> _fakeProfileClient = A.Fake<IRequestClient<CreateUserProfileMessage>>();
     private readonly IRequestClient<CreateProfileAccountMessage> _fakeProfileAccountClient = A.Fake<IRequestClient<CreateProfileAccountMessage>>();
     private readonly IChatClientService _fakeClientClient = A.Fake<IChatClientService>();
     private readonly IUserTagGenerator _fakeTagGenerator = A.Fake<IUserTagGenerator>();
@@ -48,7 +45,7 @@ public class SignupCommandHandlerTest
     public SignupCommandHandlerTest()
     {
         _sut = new SignupCommandHandler(_fakeRepo, _fakeCache, _fakeProofOfWork, _fakeVerifier, _fakeDeviceService, _fakeUnitOfWork,
-            _fakeProfileClient, _fakeProfileAccountClient, _fakeClientClient, _fakeTagGenerator, A.Fake<ILogger<SignupCommandHandler>>());
+            _fakeProfileAccountClient, _fakeClientClient, _fakeTagGenerator, A.Fake<ILogger<SignupCommandHandler>>());
 
         A.CallTo(() => _fakeCache.GetChallengeAsync(_challenge.Id, A<CancellationToken>._)).Returns(_challenge);
         A.CallTo(() => _fakeCache.TryClaimChallengeAsync(_challenge.Id, A<CancellationToken>._)).Returns(true);
@@ -60,7 +57,6 @@ public class SignupCommandHandlerTest
         A.CallTo(() => _fakeDeviceService.RegisterDevice(A<User>._, A<string>._, A<string>._, A<string>._, A<DeviceType>._, A<DevicePlatform>._, A<string?>._, A<string?>._))
             .ReturnsLazily((User user, string key, string signal, string version, DeviceType type, DevicePlatform platform, string? approvedBy, string? approval) =>
                 new Device(Guid.NewGuid(), key, signal, version, type, platform, user.Id, approvedBy, approval));
-        RespondFromProfile(isSuccess: true);
         RespondFromProfileAccount(isSuccess: true);
         RespondFromChatServer(isSuccess: true);
     }
@@ -84,14 +80,6 @@ public class SignupCommandHandlerTest
         DeviceType = DeviceType.Desktop,
         DevicePlatform = DevicePlatform.Linux,
     };
-
-    private void RespondFromProfile(bool isSuccess)
-    {
-        var response = A.Fake<Response<CreateUserProfileResponse>>();
-        A.CallTo(() => response.Message).Returns(new CreateUserProfileResponse { CorrelationId = Guid.NewGuid(), IsSuccess = isSuccess, Error = isSuccess ? null : "Username taken" });
-        A.CallTo(() => _fakeProfileClient.GetResponse<CreateUserProfileResponse>(A<CreateUserProfileMessage>._, A<CancellationToken>._, A<RequestTimeout>._))
-            .Returns(response);
-    }
 
     private void RespondFromProfileAccount(bool isSuccess)
     {
@@ -203,22 +191,6 @@ public class SignupCommandHandlerTest
     }
 
     [Fact]
-    public async Task Handle_When_Profile_Creation_Fails_Should_Return_Its_Error_And_Not_Save()
-    {
-        // Arrange
-        RespondFromProfile(isSuccess: false);
-
-        // Act
-        var result = await _sut.Handle(Command(), CancellationToken.None);
-
-        // Assert
-        result.Error.Should().BeEquivalentTo(Errors.General.UnspecifiedError("Username taken"));
-        A.CallTo(() => _fakeClientClient.CreateClientAsync(A<Guid>._, A<Guid>._, A<Guid>._, A<CancellationToken>._))
-            .MustNotHaveHappened();
-        A.CallTo(() => _fakeUnitOfWork.SaveChangesAsync(A<CancellationToken>._)).MustNotHaveHappened();
-    }
-
-    [Fact]
     public async Task Handle_When_ChatServer_Fails_Should_Not_Save()
     {
         // Arrange
@@ -233,16 +205,13 @@ public class SignupCommandHandlerTest
     }
 
     [Fact]
-    public async Task Handle_Should_Store_The_Generated_Tag_And_Send_It_With_The_Profile()
+    public async Task Handle_Should_Store_The_Generated_Tag()
     {
         // Act
         await _sut.Handle(Command(), CancellationToken.None);
 
         // Assert
         A.CallTo(() => _fakeRepo.CreateAsync(A<User>.That.Matches(u => u.UserTag == Tag), A<CancellationToken>._)).MustHaveHappenedOnceExactly();
-        A.CallTo(() => _fakeProfileClient.GetResponse<CreateUserProfileResponse>(
-                A<CreateUserProfileMessage>.That.Matches(m => m.UserTag == Tag && m.Username == "validUser"), A<CancellationToken>._, A<RequestTimeout>._))
-            .MustHaveHappenedOnceExactly();
     }
 
     [Fact]

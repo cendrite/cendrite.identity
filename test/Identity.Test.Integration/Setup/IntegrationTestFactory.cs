@@ -1,9 +1,7 @@
 ﻿using Cendrite.Message.Contracts.Messages.AccountStore;
 using Cendrite.Message.Contracts.Messages.Client;
 using Cendrite.Message.Contracts.Responses.AccountStore;
-using Cendrite.Message.Contracts.Messages.Profile;
 using Cendrite.Message.Contracts.Responses.Client;
-using Cendrite.Message.Contracts.Responses.Profile;
 using DotNet.Testcontainers.Builders;
 using DotNet.Testcontainers.Containers;
 using Identity.Application.Settings;
@@ -79,14 +77,6 @@ public class IntegrationTestFactory<TProgram, TDbContext> : WebApplicationFactor
 
             services.AddMassTransitTestHarness(cfg =>
             {
-                cfg.AddHandler<CreateUserProfileMessage>(async cxt =>
-                {
-                    await cxt.RespondAsync(new CreateUserProfileResponse
-                    {
-                        CorrelationId = Guid.NewGuid()
-                    });
-                });
-
                 cfg.AddHandler<CreateProfileAccountMessage>(async cxt =>
                 {
                     await cxt.RespondAsync(new CreateProfileAccountResponse
